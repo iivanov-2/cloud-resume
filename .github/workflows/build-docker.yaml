@@ -2,6 +2,9 @@ name: Build Docker
 
 on:
   pull_request:
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/build-docker.yaml'
   push:
     paths:
       - 'frontend/**'

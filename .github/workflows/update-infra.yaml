@@ -1,6 +1,10 @@
 name: Update infra eveytime CI/CD
 
 on:
+  pull_request:
+    paths:
+      - 'terraform/**'
+      - '.github/workflows/update-infra.yaml'
   push:
     paths:
       - 'terraform/**'
