@@ -14,6 +14,11 @@ resource "aws_apigatewayv2_stage" "lambda-api-gateway-stage" {
   name        = "$default"
   auto_deploy = true
 
+  default_route_settings {
+    throttling_rate_limit  = 100
+    throttling_burst_limit = 50
+  }
+
   access_log_settings {
     destination_arn = aws_cloudwatch_log_group.lambda-api-gateway-loggroup.arn
 
