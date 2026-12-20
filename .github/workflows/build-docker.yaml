@@ -36,4 +36,4 @@ jobs:
         with:
           push: ${{ github.event_name != 'pull_request'}}
           platforms: linux/amd64,linux/arm64
-          tags: ${{ secrets.DOCKERHUB_USERNAME }}/cloud-resume:latest,${{ secrets.DOCKERHUB_USERNAME }}/cloud-resume:v1
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/cloud-resume:latest,${{ secrets.DOCKERHUB_USERNAME }}/cloud-resume:1

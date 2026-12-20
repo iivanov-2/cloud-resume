@@ -1,8 +1,8 @@
 # AWS Cloud Resume
 
-This is my version of [The Cloud Resume Challenge](https://cloudresumechallenge.dev).
+A production-grade, serverless implementation of [The Cloud Resume Challenge](https://cloudresumechallenge.dev).
 
-The main goal is to create and deploy a serverless environment using cloud solutions. This involves combining multiple AWS resources to build and deploy a static website.
+This project demonstrates how to build, secure, and automate a static website using modern cloud infrastructure and DevOps best practices.
 
 [Live Site](https://d3jvtms69toigm.cloudfront.net)
 
@@ -20,22 +20,36 @@ Technologies used:
 
 ## Design Decisions
 
-The main reason for building the project with these services is that they are part of the AWS Free Tier. Additionally, this approach eliminates the need for on-premises infrastructure. My main focus is on DevOps and Infrastructure, so I used AI tools to help me generate the HTML, CSS, and JavaScript for the frontend. This allowed me to focus and spend more time on building the cloud infrastructure and CI/CD pipelines.
+- **Zero Long-Lived Credentials**: GitHub Actions authenticates securely to AWS via OIDC (OpenID Connect), eliminating the need to store static AWS secret keys.
+- **Hardened Security**: The S3 bucket is completely private. Public access is routed strictly through CloudFront using Origin Access Control (OAC).
+- **Decoupled Automation**: Built with three independent CI/CD pipelines separating frontend, backend, and infrastructure workflows so each domain handles its own lifecycle.
+- **Focus on Infrastructure**: To maximize time spent on DevOps, cloud architecture, and automation, frontend assets (HTML/CSS/JS) were generated using AI assistance.
 
 ## Why this exists
 
-The project uses a private S3 bucket behind CloudFront using Origin Access Control, infrastructure fully defined in Terraform, and three independent GitHub Actions pipelines authenticated via OIDC with no stored credentials.
+Beyond serving as a learning exercise, this repository acts as a production-ready blueprint.
+It provides a working starting point to deploy any static website, landing page, or documentation site "the right way"—without having to solve the underlying Infrastructure as Code and CI/CD pipeline architecture from scratch.
 
-Beyond being a learning project, it is a working starting point to deploy a static website, landing page, or documentation site the right way, without re-solving the IaC and CI/CD from scratch.
+## Docker
+
+If you want to run the static web page locally as a lightweight, hardened Docker container without deploying to AWS:
+
+```bash
+# Run interactively (stops and removes container on exit)
+docker container run --rm -it -p 8080:80 iivanovbg/cloud-resume
+```
+
+or
+
+```bash
+# Run detached in the background
+docker container run -d -p 8080:80 iivanovbg/cloud-resume
+```
 
 ## Lessons Learned
 
-This project changed my mindset on how services interact. I learned it is better to separate the flows for frontend, backend, and infrastructure, so each one handles its own part.
-Also, I got practical experience working with Terraform and GitHub Actions.
-
-## Future Improvements
-
-This is an ongoing project and I'm planning on adding more features later.
-
-- ~~**Monitoring** - Set up a dashboard to track the website~~ - Completed
-- **Custom Domain** - Buy a domain name and set it up with Route53
+- **Decoupled Cloud Workflows**: Shifted from monolithic deployments to separating frontend, backend, and infrastructure states, ensuring changes in one domain don't risk the others.
+- **Multi-Stage Docker Optimization**: Learned how to structure Dockerfiles to strictly isolate build tools and testing utilities (vim, curl) from the final production image, keeping the artifact lean and secure.
+- **Container Security Hardening**: Gained practical experience dropping root privileges by configuring proper directory ownership (chown) and running the production container as a non-root user (USER 33).
+- **Static Asset Isolation**: By intentionally omitting dynamic backend scripts (script.js) from the containerized build, the Docker image serves as a purely static, offline-capable resume, avoiding client-side CORS errors when run locally.
+- **Multi-Platform CI/CD Builds**: Mastered cross-architecture builds using GitHub Actions, Buildx, and QEMU emulation to simultaneously publish linux/amd64 and linux/arm64 manifests, preventing architecture mismatch errors across different host environments.
