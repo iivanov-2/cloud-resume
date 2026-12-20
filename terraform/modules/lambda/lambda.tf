@@ -18,9 +18,21 @@ resource "aws_iam_role_policy_attachment" "lambda-policy1" {
   role       = aws_iam_role.lambda-role.name
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
 }
-resource "aws_iam_role_policy_attachment" "lambda-dynamodb-policy" {
-  role       = aws_iam_role.lambda-role.name
-  policy_arn = "arn:aws:iam::aws:policy/AmazonDynamoDBFullAccess_v2"
+
+resource "aws_iam_role_policy" "lambda-dynamodb-policy" {
+  name = "lambda-dynamodb-update-item"
+  role = aws_iam_role.lambda-role.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect   = "Allow"
+        Action   = "dynamodb:UpdateItem"
+        Resource = var.aws_database_arn
+      }
+    ]
+  })
 }
 
 data "archive_file" "lambda-code-zip" {

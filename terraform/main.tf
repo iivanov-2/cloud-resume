@@ -17,6 +17,7 @@ module "lambda" {
   source            = "./modules/lambda"
   aws_function_name = "visitor-count"
   aws_database_name = module.dynamodb.aws_dynamodb_name
+  aws_database_arn  = module.dynamodb.aws_dynamodb_arn
 }
 
 module "dynamodb" {
