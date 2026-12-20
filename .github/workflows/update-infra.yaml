@@ -1,6 +1,10 @@
 name: Update infra eveytime CI/CD
 
 on:
+  pull_request:
+    paths:
+      - 'terraform/**'
+      - '.github/workflows/update-infra.yaml'
   push:
     paths:
       - 'terraform/**'
@@ -53,6 +57,7 @@ jobs:
           terraform validate
 
       - name: Terraform apply
+        if: ${{ github.event_name != 'pull_request' }}
         run: |
           ls -alh terraform
           cd terraform
