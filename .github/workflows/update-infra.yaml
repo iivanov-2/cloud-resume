@@ -53,6 +53,7 @@ jobs:
           terraform validate
 
       - name: Terraform apply
+        if: ${{ github.event_name != 'pull_request' }}
         run: |
           ls -alh terraform
           cd terraform
