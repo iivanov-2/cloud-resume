@@ -5,7 +5,7 @@ WORKDIR /app
 COPY frontend/index.html .
 COPY frontend/styles.css .
 
-RUN sed -i -e '/<footer class="site-footer">/d' -e '#<script src="script.js"></script>#d' index.html
+# RUN sed -i -e '/<footer class="site-footer">/d' -e '#<script src="script.js"></script>#d' index.html
 
 FROM httpd:2.4.72 AS base
 
