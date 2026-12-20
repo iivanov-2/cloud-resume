@@ -9,3 +9,8 @@ variable "aws_database_name" {
   description = "AWS Databse Name"
   #   default     = "visitor-count"
 }
+
+variable "aws_database_arn" {
+  type        = string
+  description = "AWS DynamoDB Table ARN"
+}
