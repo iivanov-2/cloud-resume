@@ -6,6 +6,10 @@ on: # yamllint disable-line rule:truthy
     branches:
       - main
   pull_request: null
+  workflow_dispatch:
+concurrency:
+  group: super-lint-deployment
+  queue: max #Change to reflect your Region
 
 permissions: {}
 
@@ -45,19 +49,6 @@ jobs:
           VALIDATE_PYTHON_RUFF: true
           VALIDATE_MARKDOWN: true
 
-          # everything else off for this step — the blocking step below owns DevOps
-          VALIDATE_TERRAFORM_TFLINT: false
-          VALIDATE_TERRAFORM_FMT: false
-          VALIDATE_DOCKERFILE_HADOLINT: false
-          VALIDATE_KUBERNETES_KUBECONFORM: false
-          VALIDATE_GITHUB_ACTIONS: false
-          VALIDATE_GITHUB_ACTIONS_ZIZMOR: false
-          VALIDATE_YAML: false
-          VALIDATE_BASH: false
-          VALIDATE_BASH_EXEC: false
-          VALIDATE_GITLEAKS: false
-          VALIDATE_GIT_MERGE_CONFLICT_MARKERS: false
-
       - name: Super-linter (blocking - DevOps)
         uses: super-linter/super-linter@2da136927bd4a73596db63044b504547c62cb854 #v9.0.0
         env:
@@ -76,6 +67,3 @@ jobs:
           VALIDATE_BASH_EXEC: true
           VALIDATE_GITLEAKS: true
           VALIDATE_GIT_MERGE_CONFLICT_MARKERS: true
-
-          VALIDATE_PYTHON_RUFF: false
-          VALIDATE_MARKDOWN: false
