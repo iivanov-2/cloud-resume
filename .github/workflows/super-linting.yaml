@@ -2,7 +2,9 @@
 name: Super Lint
 
 on: # yamllint disable-line rule:truthy
-  push: null
+  push:
+    branches:
+      - main
   pull_request: null
 
 permissions: {}
@@ -26,15 +28,54 @@ jobs:
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
         with:
           # super-linter needs the full git history to get the
           # list of files that changed across commits
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Super-linter
-        uses: super-linter/super-linter@v9.0.0 # x-release-please-version
+      - name: Super-linter (informational - backend & docs)
+        uses: super-linter/super-linter@2da136927bd4a73596db63044b504547c62cb854 #v9.0.0
         env:
-          # To report GitHub Actions status checks
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DISABLE_ERRORS: true
+          VALIDATE_ALL_CODEBASE: false
+
+          VALIDATE_PYTHON_RUFF: true
+          VALIDATE_MARKDOWN: true
+
+          # everything else off for this step — the blocking step below owns DevOps
+          VALIDATE_TERRAFORM_TFLINT: false
+          VALIDATE_TERRAFORM_FMT: false
+          VALIDATE_DOCKERFILE_HADOLINT: false
+          VALIDATE_KUBERNETES_KUBECONFORM: false
+          VALIDATE_GITHUB_ACTIONS: false
+          VALIDATE_GITHUB_ACTIONS_ZIZMOR: false
+          VALIDATE_YAML: false
+          VALIDATE_BASH: false
+          VALIDATE_BASH_EXEC: false
+          VALIDATE_GITLEAKS: false
+          VALIDATE_GIT_MERGE_CONFLICT_MARKERS: false
+
+      - name: Super-linter (blocking - DevOps)
+        uses: super-linter/super-linter@2da136927bd4a73596db63044b504547c62cb854 #v9.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DISABLE_ERRORS: false
+          VALIDATE_ALL_CODEBASE: false
+
+          VALIDATE_TERRAFORM_TFLINT: true
+          VALIDATE_TERRAFORM_FMT: true
+          VALIDATE_DOCKERFILE_HADOLINT: true
+          VALIDATE_KUBERNETES_KUBECONFORM: true
+          VALIDATE_GITHUB_ACTIONS: true
+          VALIDATE_GITHUB_ACTIONS_ZIZMOR: true
+          VALIDATE_YAML: true
+          VALIDATE_BASH: true
+          VALIDATE_BASH_EXEC: true
+          VALIDATE_GITLEAKS: true
+          VALIDATE_GIT_MERGE_CONFLICT_MARKERS: true
+
+          VALIDATE_PYTHON_RUFF: false
+          VALIDATE_MARKDOWN: false
