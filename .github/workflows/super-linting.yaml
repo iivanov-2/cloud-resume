@@ -8,8 +8,8 @@ on: # yamllint disable-line rule:truthy
   pull_request: null
   workflow_dispatch:
 concurrency:
-  group: super-lint-deployment
-  queue: max #Change to reflect your Region
+  group:  ${{ github.ref }}-${{ github.workflow }}
+  cancel-in-progress: true
 
 permissions: {}
 
