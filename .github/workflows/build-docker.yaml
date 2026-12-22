@@ -27,7 +27,7 @@ jobs:
         with:
           images: ${{ secrets.DOCKERHUB_USERNAME }}/cloud-resume
           flavor: latest=false
-          tags:
+          tags: |
             type=raw,value=3
             type=raw,value=latest,enable=${{ endsWith(github.ref, github.event.repository.default_branch) }}
             type=ref,event=pr
