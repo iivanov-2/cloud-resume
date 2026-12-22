@@ -64,7 +64,7 @@ jobs:
 
       - name: Unit Test in Docker
         run: |
-          docker container run --rm ghcr.io/${{ github.actor }}/cloud-resume:${{ github.run_id }} curl localhost
+          docker container run -dp 8080:80 ghcr.io/${{ github.actor }}/cloud-resume:${{ github.run_id }} && curl localhost:8080
   
   scan-image:
     name: Scan Image with Trivy
