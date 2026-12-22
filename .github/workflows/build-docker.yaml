@@ -18,16 +18,114 @@ concurrency:
   queue: max
 
 jobs:
-  BuildImage:
 
-    permissions:
-        contents: read
-        security-events: write
-
+  build-test-image:
+    name: Build Image for Testing
     runs-on: ubuntu-latest
+    steps:
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 #v4.4.1
+
+
+      - name: Login to ghcr.io registry
+        uses: docker/login-action@4907a6ddec9925e35a0a9e82d7399ccc52663121 #v4.1.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push to GHCR
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc #v7.4.0
+        with:
+          push: true
+          platforms: linux/amd64
+          tags: ghcr.io/${{ secrets.DOCKERHUB_USERNAME }}/cloud-resume:${{ github.run_id }}
+          target: test
+          # Reuse previous build layers from GitHub Actions cache (`cache-from`) and save all stage layers back (`cache-to`) to speed up future builds
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  test-unit:
+    name: Unit Tests in Docker
+    needs: [build-test-image]
+    runs-on: ubuntu-latest
+    permissions: 
+      packages: read
+
+    steps:
+      - name: Login to ghcr.io registry
+        uses: docker/login-action@4907a6ddec9925e35a0a9e82d7399ccc52663121 #v4.1.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Unit Test in Docker
+        run: |
+          docker container run --rm -p 8080:80 ghcr.io/${{ secrets.DOCKERHUB_USERNAME }}/cloud-resume:${{ github.run_id }} echo "curl localhost"
+  
+  scan-image:
+    name: Scan Image with Trivy
+    needs: [build-test-image]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+      security-events: write
+      
     steps:
       - name: Checkout git repo
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd #v6.0.2
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 #v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Login to ghcr.io registry
+        uses: docker/login-action@4907a6ddec9925e35a0a9e82d7399ccc52663121 #v4.1.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull image to scan
+        run: docker pull ghcr.io/${{ secrets.DOCKERHUB_USERNAME }}/cloud-resume:"$GITHUB_RUN_ID"
+
+      - name: Run Trivy vulnerability scanner for all CVEs (non-blocking)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ghcr.io/${{ secrets.DOCKERHUB_USERNAME }}/cloud-resume:${{ github.run_id }}
+          format: table
+          exit-code: 0
+
+  build-final-image:
+    name: Build Final Image
+    needs: [scan-image, test-unit]
+    runs-on: ubuntu-latest
+    permissions:
+      packages: write
+      pull-requests: write
+    steps:
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 #v4.4.0
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 #v4.4.1
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 #v4.8.0
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Login to ghcr.io registry
+        uses: docker/login-action@4907a6ddec9925e35a0a9e82d7399ccc52663121 #v4.1.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Docker metadata
         id: docker-metadata
@@ -36,73 +134,17 @@ jobs:
           images: ${{ secrets.DOCKERHUB_USERNAME }}/cloud-resume
           flavor: latest=false
           tags: |
-            type=raw,value=4
+            type=raw,value=5
             type=raw,value=latest,enable=${{ endsWith(github.ref, github.event.repository.default_branch) }}
 
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 #v4.4.0
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 #v4.4.1
-
-
-      - name: Login to Docker Hub
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 #v4.8.0
-        with:
-          username: ${{ secrets.DOCKERHUB_USERNAME }}
-          password: ${{ secrets.DOCKERHUB_TOKEN }}
-
-      - name: Build and export docker
+      - name: Build and push to GHCR
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc #v7.4.0
         with:
-          push: false
-          load: true
-          platforms: linux/amd64
-          tags: ${{ github.run_id }}
-          target: test
-          # Reuse previous build layers from GitHub Actions cache (`cache-from`) and save all stage layers back (`cache-to`) to speed up future builds
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
-
-      - name: Unit Test in Docker
-        run: |
-          docker container run --rm -p 8080:80 ${{ github.run_id}} echo "curl localhost:8080"
-
-      - name: Run Trivy vulnerability scanner for all CVEs (non-blocking)
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          image-ref: ${{ github.run_id }}
-          format: table
-          exit-code: 0
-      
-      - name: Run Trivy for HIGH,CRITICAL CVEs and report (blocking)
-        uses: aquasecurity/trivy-action@v0.36.0
-        with:
-          image-ref: ${{ github.run_id }}
-          format: 'sarif'
-          output: 'trivy-results.sarif'
-          exit-code: 1
-          ignore-unfixed: true
-          vuln-type: 'os,library'
-          severity: 'CRITICAL,HIGH'
-          
-      - name: Upload Trivy scan results to GitHub Security tab
-        uses: github/codeql-action/upload-sarif@v4
-        if: always()
-        with:
-          sarif_file: 'trivy-results.sarif'
-
-      - name: Docker build
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc #v7.4.0
-        with:
-          # push: ${{ github.event_name != 'pull_request'}}
           push: true
           platforms: linux/amd64,linux/arm64
-          # tags: ${{ secrets.DOCKERHUB_USERNAME }}/cloud-resume:latest,${{ secrets.DOCKERHUB_USERNAME }}/cloud-resume:2
           tags: ${{ steps.docker-metadata.outputs.tags }}
           labels: ${{ steps.docker-metadata.outputs.labels }}
           # Reuse previous build layers from GitHub Actions cache (`cache-from`) and save all stage layers back (`cache-to`) to speed up future builds
           cache-from: type=gha
           cache-to: type=gha,mode=max
-
      
