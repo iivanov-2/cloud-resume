@@ -141,7 +141,7 @@ jobs:
         id: docker-metadata
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 #v6.2.0
         with:
-          images: ${{ github.actor }}/cloud-resume,ghcr.io/${{ github.actor }}/cloud-resume
+          images: ${{ secrets.DOCKERHUB_USERNAME }}/cloud-resume,ghcr.io/${{ github.actor }}/cloud-resume
           flavor: latest=false
           tags: |
             type=raw,value=5
