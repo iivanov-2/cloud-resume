@@ -15,7 +15,7 @@ on:
 
 concurrency:
   group: frontend-docker-build
-  queue: max
+  # queue: max
 
 jobs:
 
@@ -63,8 +63,11 @@ jobs:
           password: ${{ secrets.GH_TOKEN }}
 
       - name: Unit Test in Docker
+        env:
+          GH_ACTOR: ${{ github.actor }}
+          GH_RUN_ID: ${{ github.run_id}}
         run: |
-          docker container run -dp 8080:80 ghcr.io/${{ github.actor }}/cloud-resume:${{ github.run_id }} && curl localhost:8080
+          docker container run -dp 8080:80 ghcr.io/"$GH_ACTOR"/cloud-resume:"$GH_RUN_ID" && curl localhost:8080
   
   scan-image:
     name: Scan Image with Trivy
@@ -78,6 +81,8 @@ jobs:
     steps:
       - name: Checkout git repo
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd #v6.0.2
+        with:
+          persist-credentials: false
 
       - name: Login to Docker Hub
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 #v4.8.0
@@ -93,10 +98,13 @@ jobs:
           password: ${{ secrets.GH_TOKEN }}
 
       - name: Pull image to scan
-        run: docker pull ghcr.io/${{ github.actor }}/cloud-resume:"$GITHUB_RUN_ID"
+        env:
+          GH_ACTOR: ${{ github.actor }}
+
+        run: docker pull ghcr.io/"$GH_ACTOR"/cloud-resume:"$GITHUB_RUN_ID"
 
       - name: Run Trivy vulnerability scanner for all CVEs (non-blocking)
-        uses: aquasecurity/trivy-action@v0.36.0
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 #v0.36.0
         with:
           image-ref: ghcr.io/${{ github.actor }}/cloud-resume:${{ github.run_id }}
           format: table
@@ -131,7 +139,7 @@ jobs:
 
       - name: Docker metadata
         id: docker-metadata
-        uses: docker/metadata-action@v6
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 #v6.2.0
         with:
           images: ${{ github.actor }}/cloud-resume,ghcr.io/${{ github.actor }}/cloud-resume
           flavor: latest=false
