@@ -53,3 +53,10 @@ docker container run -d -p 8080:80 iivanovbg/cloud-resume
 - **Container Security Hardening**: Gained practical experience dropping root privileges by configuring proper directory ownership (chown) and running the production container as a non-root user (USER 33).
 - **Static Asset Isolation**: By intentionally omitting dynamic backend scripts (script.js) from the containerized build, the Docker image serves as a purely static, offline-capable resume, avoiding client-side CORS errors when run locally.
 - **Multi-Platform CI/CD Builds**: Mastered cross-architecture builds using GitHub Actions, Buildx, and QEMU emulation to simultaneously publish linux/amd64 and linux/arm64 manifests, preventing architecture mismatch errors across different host environments.
+- **Multi-Registry Distribution Strategy**: Simultaneously publishing immutable manifests to both Docker Hub and GitHub Container Registry (GHCR), ensuring high availability and redundancy
+- **Shift-Left Security & Supply Chain Hardening**: Integrating static analysis and vulnerability scanning (`Trivy`) directly into CI/CD prevents credential leaks, template injection, and compromised dependencies before code ever reaches production.
+- **Immutable CI/CD Governance**: Importance of pinning GitHub Actions to immutable commit SHAs rather than mutable version tags, protecting the build pipeline from upstream supply chain hijacking.
+- **Staged Pipeline Architecture**: Structured the workflow into dependent jobs so the final production image only builds if tests and scans pass.
+- **Build Cache Optimization**: Configured `cache-from` and `cache-to` with `type=gha,mode=max` to cache intermediate build stages, speeding up subsequent pipeline runs.
+- **Concurrency Control**: Used concurrency groups `(frontend-docker-build)` to prevent multiple workflow runs from stepping on each other during rapid pushes.
+- **Least Privilege Permissions**: Scoped job permissions explicitly (like `packages: write` or `security-events: write`) so each step only has access to what it strictly needs.
