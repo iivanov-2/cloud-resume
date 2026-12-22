@@ -133,7 +133,7 @@ jobs:
         id: docker-metadata
         uses: docker/metadata-action@v6
         with:
-          images: ${{ github.actor }}/cloud-resume
+          images: ${{ github.actor }}/cloud-resume,ghcr.io/${{ github.actor }}/cloud-resume
           flavor: latest=false
           tags: |
             type=raw,value=5
