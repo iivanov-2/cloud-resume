@@ -22,6 +22,8 @@ jobs:
   build-test-image:
     name: Build Image for Testing
     runs-on: ubuntu-latest
+    permissions: 
+      packages: write
     steps:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 #v4.4.1
@@ -62,7 +64,7 @@ jobs:
 
       - name: Unit Test in Docker
         run: |
-          docker container run --rm -p 8080:80 ghcr.io/${{ github.actor }}/cloud-resume:${{ github.run_id }} echo "curl localhost"
+          docker container run --rm -p 8080:80 ghcr.io/${{ github.actor }}/cloud-resume:${{ github.run_id }} curl localhost
   
   scan-image:
     name: Scan Image with Trivy
