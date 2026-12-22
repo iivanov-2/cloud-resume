@@ -19,8 +19,16 @@ concurrency:
 
 jobs:
   BuildImage:
+
+    permissions:
+        contents: read
+        security-events: write
+
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout git repo
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd #v6.0.2
+
       - name: Docker metadata
         id: docker-metadata
         uses: docker/metadata-action@v6
@@ -28,7 +36,7 @@ jobs:
           images: ${{ secrets.DOCKERHUB_USERNAME }}/cloud-resume
           flavor: latest=false
           tags: |
-            type=raw,value=3
+            type=raw,value=4
             type=raw,value=latest,enable=${{ endsWith(github.ref, github.event.repository.default_branch) }}
 
       - name: Set up QEMU
@@ -44,6 +52,42 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
+      - name: Build and export docker
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc #v7.4.0
+        with:
+          # push: ${{ github.event_name != 'pull_request'}}
+          push: false
+          platforms: linux/amd64
+          tags: ${{ github.run_id }}
+          target: test
+          # Reuse previous build layers from GitHub Actions cache (`cache-from`) and save all stage layers back (`cache-to`) to speed up future builds
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Run Trivy vulnerability scanner for all CVEs (non-blocking)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ github.run_id }}
+          format: table
+          exit-code: 0
+      
+      - name: Run Trivy for HIGH,CRITICAL CVEs and report (blocking)
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ github.run_id }}'
+          format: 'sarif'
+          output: 'trivy-results.sarif'
+          exit-code: 1
+          ignore-unfixed: true
+          vuln-type: 'os,library'
+          severity: 'CRITICAL,HIGH'
+          
+      - name: Upload Trivy scan results to GitHub Security tab
+        uses: github/codeql-action/upload-sarif@5c8a8a642e79153f5d047b10ec1cba1d1cc65699 #v3.35.1
+        if: always()
+        with:
+          sarif_file: 'trivy-results.sarif'
+
       - name: Docker build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc #v7.4.0
         with:
@@ -56,3 +100,5 @@ jobs:
           # Reuse previous build layers from GitHub Actions cache (`cache-from`) and save all stage layers back (`cache-to`) to speed up future builds
           cache-from: type=gha
           cache-to: type=gha,mode=max
+
+     
