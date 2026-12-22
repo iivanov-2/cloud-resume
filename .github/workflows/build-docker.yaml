@@ -32,14 +32,14 @@ jobs:
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          password: ${{ secrets.GH_TOKEN }}
 
       - name: Build and push to GHCR
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc #v7.4.0
         with:
           push: true
           platforms: linux/amd64
-          tags: ghcr.io/${{ secrets.DOCKERHUB_USERNAME }}/cloud-resume:${{ github.run_id }}
+          tags: ghcr.io/${{ github.actor }}/cloud-resume:${{ github.run_id }}
           target: test
           # Reuse previous build layers from GitHub Actions cache (`cache-from`) and save all stage layers back (`cache-to`) to speed up future builds
           cache-from: type=gha
@@ -58,11 +58,11 @@ jobs:
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          password: ${{ secrets.GH_TOKEN }}
 
       - name: Unit Test in Docker
         run: |
-          docker container run --rm -p 8080:80 ghcr.io/${{ secrets.DOCKERHUB_USERNAME }}/cloud-resume:${{ github.run_id }} echo "curl localhost"
+          docker container run --rm -p 8080:80 ghcr.io/${{ github.actor }}/cloud-resume:${{ github.run_id }} echo "curl localhost"
   
   scan-image:
     name: Scan Image with Trivy
@@ -88,15 +88,15 @@ jobs:
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          password: ${{ secrets.GH_TOKEN }}
 
       - name: Pull image to scan
-        run: docker pull ghcr.io/${{ secrets.DOCKERHUB_USERNAME }}/cloud-resume:"$GITHUB_RUN_ID"
+        run: docker pull ghcr.io/${{ github.actor }}/cloud-resume:"$GITHUB_RUN_ID"
 
       - name: Run Trivy vulnerability scanner for all CVEs (non-blocking)
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: ghcr.io/${{ secrets.DOCKERHUB_USERNAME }}/cloud-resume:${{ github.run_id }}
+          image-ref: ghcr.io/${{ github.actor }}/cloud-resume:${{ github.run_id }}
           format: table
           exit-code: 0
 
@@ -125,13 +125,13 @@ jobs:
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
+          password: ${{ secrets.GH_TOKEN }}
 
       - name: Docker metadata
         id: docker-metadata
         uses: docker/metadata-action@v6
         with:
-          images: ${{ secrets.DOCKERHUB_USERNAME }}/cloud-resume
+          images: ${{ github.actor }}/cloud-resume
           flavor: latest=false
           tags: |
             type=raw,value=5
