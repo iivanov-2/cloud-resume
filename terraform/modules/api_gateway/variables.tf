@@ -17,3 +17,8 @@ variable "aws_lambda_function_name" {
   type        = string
   description = "AWS Lambda Function Name"
 }
+
+variable "aws_lambda_alias" {
+  type        = string
+  description = "AWS Lambda Function Alias"
+}

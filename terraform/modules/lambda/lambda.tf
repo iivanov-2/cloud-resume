@@ -48,6 +48,7 @@ resource "aws_lambda_function" "lambda-visitor-count" {
   handler       = "lambda_function.lambda_handler"
   code_sha256   = data.archive_file.lambda-code-zip.output_base64sha256
   runtime       = "python3.14"
+  publish       = true
 
   environment {
     variables = {
@@ -65,9 +66,22 @@ resource "aws_cloudwatch_log_group" "lambda_log_group" {
   retention_in_days = 30
 }
 
+resource "aws_lambda_alias" "visitor-count-version" {
+  name             = "live"
+  description      = "Production Environment alias"
+  function_name    = aws_lambda_function.lambda-visitor-count.function_name
+  function_version = aws_lambda_function.lambda-visitor-count.version
+
+  lifecycle {
+    ignore_changes = [function_version]
+  }
+}
+
 resource "aws_ssm_parameter" "visitor-count-lambda-name" {
   name        = "/dev/cloud-resume/lambda/name"
   description = "Cloud Resume lambda visitor count name"
   type        = "String"
   value       = aws_lambda_function.lambda-visitor-count.function_name
 }
+
+
