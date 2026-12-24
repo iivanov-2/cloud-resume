@@ -6,4 +6,5 @@ terraform {
       version = "6.66.0"
     }
   }
+  required_version = "1.17.3"
 }
