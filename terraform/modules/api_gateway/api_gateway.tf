@@ -59,6 +59,7 @@ resource "aws_lambda_permission" "lambda-api-gateway-permissions" {
   function_name = var.aws_lambda_function_name
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_apigatewayv2_api.lambda-api-gateway.execution_arn}/*/*"
+  qualifier     = var.aws_lambda_alias
 }
 
 resource "aws_cloudwatch_log_group" "lambda-api-gateway-loggroup" {

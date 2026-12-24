@@ -30,8 +30,9 @@ module "api_gateway" {
   source                                  = "./modules/api_gateway"
   aws_api_gateway_name                    = "lambda-api-gateway"
   aws_cloudfront_distribution_domain_name = module.cloudfront.aws_cloudfront_domain_name
-  aws_lambda_invoke_arn                   = module.lambda.aws_lambda_invoke_arn
+  aws_lambda_invoke_arn                   = module.lambda.aws_lambda_version_invoke_arn
   aws_lambda_function_name                = module.lambda.aws_lambda_function_name
+  aws_lambda_alias                        = module.lambda.aws_lambda_version_name
 }
 
 module "dashboard" {

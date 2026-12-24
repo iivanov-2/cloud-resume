@@ -36,5 +36,8 @@ jobs:
           ls -alh backend/lambda/
           cd backend/lambda/src
           zip -rv /tmp/function.zip lambda_function.py
-          visitor_count_lambda=$(aws ssm get-parameter --name /dev/cloud-resume/lambda/name | jq -r ".Parameter.Value")
-          aws lambda update-function-code --function-name "$visitor_count_lambda" --zip-file fileb:///tmp/function.zip
+          FUNCTION_NAME=$(aws ssm get-parameter --name /dev/cloud-resume/lambda/name | jq -r ".Parameter.Value")
+          FUNCTION_VERSION=$(aws lambda list-aliases --function-name visitor-count | jq -r ".Aliases.[].FunctionVersion")
+          FUNCTION_VERSION_NAME=$(aws lambda list-aliases --function-name visitor-count | jq -r ".Aliases.[].Name")
+          aws lambda update-function-code --function-name "$FUNCTION_NAME" --zip-file fileb:///tmp/function.zip
+          aws lambda update-alias --function-name  "$FUNCTION_NAME" --function-version $((FUNCTION_VERSION + 1)) --name "$FUNCTION_VERSION_NAME"
