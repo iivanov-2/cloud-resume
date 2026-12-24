@@ -15,16 +15,15 @@ on:
 
 concurrency:
   group: infra-deployment
-  queue: max
 
-# Permission can be added at job level or workflow level    
-permissions:
-      id-token: write # This is required for requesting the JWT
-      contents: read # This is required for actions/checkout
-      pull-requests: write # Required to comment on pull requests
+
 jobs:
   Plan:
     runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+      id-token: write # This is required for requesting the JWT
+      contents: read # This is required for actions/checkout
     steps:
       - name: Git clone the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
@@ -100,9 +99,14 @@ jobs:
     needs: [Plan]
     runs-on: ubuntu-latest
     if: ${{ github.event_name != 'pull_request' }}
+    permissions:
+      id-token: write # This is required for requesting the JWT
+      contents: read # This is required for actions/checkout
     steps:
       - name: Git clone the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+        with:
+          persist-credentials: false
 
       - name: "Configure AWS Credentials Action for GitHub Actions"
         uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 #v6.3.3
