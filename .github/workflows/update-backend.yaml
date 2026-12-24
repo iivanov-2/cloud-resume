@@ -38,7 +38,21 @@ jobs:
           cd backend/lambda/src
           zip -rv /tmp/function.zip lambda_function.py
           FUNCTION_NAME=$(aws ssm get-parameter --name /dev/cloud-resume/lambda/name | jq -r ".Parameter.Value")
+
           FUNCTION_VERSION=$(aws lambda list-aliases --function-name visitor-count | jq -r ".Aliases.[].FunctionVersion")
+
           FUNCTION_VERSION_NAME=$(aws lambda list-aliases --function-name visitor-count | jq -r ".Aliases.[].Name")
+
           aws lambda update-function-code --function-name "$FUNCTION_NAME" --zip-file fileb:///tmp/function.zip
-          aws lambda update-alias --function-name  "$FUNCTION_NAME" --function-version $((FUNCTION_VERSION + 1)) --name "$FUNCTION_VERSION_NAME"
+
+          aws lambda wait function-updated --function-name "$FUNCTION_NAME"
+
+          NEW_FUNCTION_VERSION=$(aws lambda publish-version --function-name "$FUNCTION_NAME" | jq -r ".Version")
+
+          echo "Current Piblished Version: $FUNCTION_VERSION"
+
+          echo "New Piblished Version: $NEW_FUNCTION_VERSION"
+
+          aws lambda update-alias --function-name "$FUNCTION_NAME" --function-version "$NEW_FUNCTION_VERSION" --name "$FUNCTION_VERSION_NAME"
+
+          echo "Production update from version $FUNCTION_VERSION to $NEW_FUNCTION_VERSION"
