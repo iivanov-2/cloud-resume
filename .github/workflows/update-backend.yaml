@@ -30,7 +30,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 #v7.1.0
         with:
           python-version: '3.14'
 
@@ -41,7 +41,7 @@ jobs:
 
       - name: Upload pytest test results
         if: ${{ always() }}
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 #v7.0.2
         with:
           name: pytest-results-3.14
           path: |
@@ -50,45 +50,47 @@ jobs:
           if-no-files-found: warn
         
 
-  # UpdateBackEnd:
-  #   runs-on: ubuntu-latest
-  #   permissions:
-  #     id-token: write   # This is required for requesting the JWT
-  #     contents: read    # This is required for actions/checkout
-  #   steps:
-  #     - name: Git clone the repository
-  #       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
-  #       with:
-  #         persist-credentials: false
+  UpdateBackEnd:
+    needs: [test]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write   # This is required for requesting the JWT
+      contents: read    # This is required for actions/checkout
+    steps:
+      - name: Git clone the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+        with:
+          persist-credentials: false
 
-  #     - name: "Configure AWS Credentials Action for GitHub Actions"
-  #       uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 #v6.3.3
-  #       with:
-  #         role-to-assume: ${{secrets.AWS_ARN_ROLE}}
-  #         role-session-name: GitHub_to_AWS_via_FederatedOIDC
-  #         aws-region: ${{secrets.AWS_REGION}} 
+      - name: "Configure AWS Credentials Action for GitHub Actions"
+        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 #v6.3.3
+        with:
+          role-to-assume: ${{secrets.AWS_ARN_ROLE}}
+          role-session-name: GitHub_to_AWS_via_FederatedOIDC
+          aws-region: ${{secrets.AWS_REGION}} 
 
-  #     - name: Upload Lambda code
-  #       run: |
-  #         ls -alh backend/lambda/
-  #         cd backend/lambda/src
-  #         zip -rv /tmp/function.zip lambda_function.py
-  #         FUNCTION_NAME=$(aws ssm get-parameter --name /dev/cloud-resume/lambda/name | jq -r ".Parameter.Value")
+      - name: Upload Lambda code
+        run: |
+          ls -alh backend/lambda/
+          cd backend/lambda/src
+          zip -rv /tmp/function.zip lambda_function.py
+          FUNCTION_NAME=$(aws ssm get-parameter --name /dev/cloud-resume/lambda/name | jq -r ".Parameter.Value")
 
-  #         FUNCTION_VERSION=$(aws lambda list-aliases --function-name visitor-count | jq -r ".Aliases.[].FunctionVersion")
+          FUNCTION_VERSION=$(aws lambda list-aliases --function-name visitor-count | jq -r ".Aliases.[].FunctionVersion")
 
-  #         FUNCTION_VERSION_NAME=$(aws lambda list-aliases --function-name visitor-count | jq -r ".Aliases.[].Name")
+          FUNCTION_VERSION_NAME=$(aws lambda list-aliases --function-name visitor-count | jq -r ".Aliases.[].Name")
 
-  #         aws lambda update-function-code --function-name "$FUNCTION_NAME" --zip-file fileb:///tmp/function.zip
+          aws lambda update-function-code --function-name "$FUNCTION_NAME" --zip-file fileb:///tmp/function.zip
 
-  #         aws lambda wait function-updated --function-name "$FUNCTION_NAME"
+          aws lambda wait function-updated --function-name "$FUNCTION_NAME"
 
-  #         NEW_FUNCTION_VERSION=$(aws lambda publish-version --function-name "$FUNCTION_NAME" | jq -r ".Version")
+          NEW_FUNCTION_VERSION=$(aws lambda publish-version --function-name "$FUNCTION_NAME" | jq -r ".Version")
 
-  #         echo "Current Piblished Version: $FUNCTION_VERSION"
+          echo "Current Piblished Version: $FUNCTION_VERSION"
 
-  #         echo "New Piblished Version: $NEW_FUNCTION_VERSION"
+          echo "New Piblished Version: $NEW_FUNCTION_VERSION"
 
-  #         aws lambda update-alias --function-name "$FUNCTION_NAME" --function-version "$NEW_FUNCTION_VERSION" --name "$FUNCTION_VERSION_NAME"
+          aws lambda update-alias --function-name "$FUNCTION_NAME" --function-version "$NEW_FUNCTION_VERSION" --name "$FUNCTION_VERSION_NAME"
 
-  #         echo "Production update from version $FUNCTION_VERSION to $NEW_FUNCTION_VERSION"
+          echo "Production update from version $FUNCTION_VERSION to $NEW_FUNCTION_VERSION"
