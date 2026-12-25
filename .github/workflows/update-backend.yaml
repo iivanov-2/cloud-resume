@@ -44,7 +44,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: pytest-results-3.14
-          path: junit/test-results-3.14.xml
+          path: /home/runner/work/cloud-resume/cloud-resume/backend/lambda/tests/junit/test-results-3.14.xml
         # Use always() to always run this step to publish test results when there are test failures
         if: ${{ always() }}
 
