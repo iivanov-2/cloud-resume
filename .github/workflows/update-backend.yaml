@@ -1,6 +1,10 @@
 name: Update backend eveytime CI/CD
 
 on:
+  pull_request:
+    paths:
+      - 'backend/lambda/**'
+      - '.github/workflows/update-backend.yaml'
   push:
     paths:
       - 'backend/lambda/**'
@@ -13,12 +17,46 @@ concurrency:
   group: backend-deployment
 
 # Permission can be added at job level or workflow level    
-permissions:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read    # This is required for actions/checkout
+    steps:
+      - name: Git clone the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 #v7.1.0
+        with:
+          python-version: '3.14'
+
+      - name: Test with pytest
+        run: |
+          pip install pytest pytest-cov boto3
+          python -m pytest backend/lambda/tests/ --cov=backend/lambda/src --cov-report=term-missing --cov-report=xml --junitxml=junit/test-results.xml
+
+      - name: Upload pytest test results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 #v7.0.2
+        with:
+          name: pytest-results-3.14
+          path: |
+            coverage.xml
+            junit/test-results.xml
+          if-no-files-found: warn
+        
+
+  UpdateBackEnd:
+    needs: [test]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
       id-token: write   # This is required for requesting the JWT
       contents: read    # This is required for actions/checkout
-jobs:
-  UpdateBackEnd:
-    runs-on: ubuntu-latest
     steps:
       - name: Git clone the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
