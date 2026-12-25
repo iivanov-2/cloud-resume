@@ -37,16 +37,18 @@ jobs:
       - name: Test with pytest
         run: |
           pip install pytest pytest-cov boto3
-          cd backend/lambda/tests
-          pytest --cov=backend/lambda/src --cov-report=term-missing --cov-report=xml --junitxml=junit/test-results.xml
+          python -m pytest backend/lambda/tests/ --cov=backend/lambda/src --cov-report=term-missing --cov-report=xml --junitxml=junit/test-results.xml
 
       - name: Upload pytest test results
+        if: ${{ always() }}
         uses: actions/upload-artifact@v4
         with:
           name: pytest-results-3.14
-          path: junit/test-results.xml
-        # Use always() to always run this step to publish test results when there are test failures
-        if: ${{ always() }}
+          path: |
+            coverage.xml
+            junit/test-results.xml
+          if-no-files-found: warn
+        
 
   # UpdateBackEnd:
   #   runs-on: ubuntu-latest
