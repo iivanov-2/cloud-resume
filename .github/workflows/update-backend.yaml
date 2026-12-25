@@ -1,6 +1,10 @@
 name: Update backend eveytime CI/CD
 
 on:
+  pull_request:
+    paths:
+      - 'backend/lambda/**'
+      - '.github/workflows/update-backend.yaml'
   push:
     paths:
       - 'backend/lambda/**'
@@ -13,46 +17,68 @@ concurrency:
   group: backend-deployment
 
 # Permission can be added at job level or workflow level    
-permissions:
-      id-token: write   # This is required for requesting the JWT
-      contents: read    # This is required for actions/checkout
+
 jobs:
-  UpdateBackEnd:
+  test:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read    # This is required for actions/checkout
     steps:
       - name: Git clone the repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
         with:
           persist-credentials: false
 
-      - name: "Configure AWS Credentials Action for GitHub Actions"
-        uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 #v6.3.3
+      - name: Set up Python
+        uses: actions/setup-python@v5
         with:
-          role-to-assume: ${{secrets.AWS_ARN_ROLE}}
-          role-session-name: GitHub_to_AWS_via_FederatedOIDC
-          aws-region: ${{secrets.AWS_REGION}} 
+          python-version: '3.14'
 
-      - name: Upload Lambda code
+      - name: Test with pytest
         run: |
-          ls -alh backend/lambda/
-          cd backend/lambda/src
-          zip -rv /tmp/function.zip lambda_function.py
-          FUNCTION_NAME=$(aws ssm get-parameter --name /dev/cloud-resume/lambda/name | jq -r ".Parameter.Value")
+          pip install pytest pytest-cov boto3
+          cd backend/lambda/tests
+          pytest --cov=backend/lambda/src --cov-report=term-missing --cov-report=xml --junitxml=junit/test-results.xml
 
-          FUNCTION_VERSION=$(aws lambda list-aliases --function-name visitor-count | jq -r ".Aliases.[].FunctionVersion")
+  # UpdateBackEnd:
+  #   runs-on: ubuntu-latest
+  #   permissions:
+  #     id-token: write   # This is required for requesting the JWT
+  #     contents: read    # This is required for actions/checkout
+  #   steps:
+  #     - name: Git clone the repository
+  #       uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 #v7.0.1
+  #       with:
+  #         persist-credentials: false
 
-          FUNCTION_VERSION_NAME=$(aws lambda list-aliases --function-name visitor-count | jq -r ".Aliases.[].Name")
+  #     - name: "Configure AWS Credentials Action for GitHub Actions"
+  #       uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 #v6.3.3
+  #       with:
+  #         role-to-assume: ${{secrets.AWS_ARN_ROLE}}
+  #         role-session-name: GitHub_to_AWS_via_FederatedOIDC
+  #         aws-region: ${{secrets.AWS_REGION}} 
 
-          aws lambda update-function-code --function-name "$FUNCTION_NAME" --zip-file fileb:///tmp/function.zip
+  #     - name: Upload Lambda code
+  #       run: |
+  #         ls -alh backend/lambda/
+  #         cd backend/lambda/src
+  #         zip -rv /tmp/function.zip lambda_function.py
+  #         FUNCTION_NAME=$(aws ssm get-parameter --name /dev/cloud-resume/lambda/name | jq -r ".Parameter.Value")
 
-          aws lambda wait function-updated --function-name "$FUNCTION_NAME"
+  #         FUNCTION_VERSION=$(aws lambda list-aliases --function-name visitor-count | jq -r ".Aliases.[].FunctionVersion")
 
-          NEW_FUNCTION_VERSION=$(aws lambda publish-version --function-name "$FUNCTION_NAME" | jq -r ".Version")
+  #         FUNCTION_VERSION_NAME=$(aws lambda list-aliases --function-name visitor-count | jq -r ".Aliases.[].Name")
 
-          echo "Current Piblished Version: $FUNCTION_VERSION"
+  #         aws lambda update-function-code --function-name "$FUNCTION_NAME" --zip-file fileb:///tmp/function.zip
 
-          echo "New Piblished Version: $NEW_FUNCTION_VERSION"
+  #         aws lambda wait function-updated --function-name "$FUNCTION_NAME"
 
-          aws lambda update-alias --function-name "$FUNCTION_NAME" --function-version "$NEW_FUNCTION_VERSION" --name "$FUNCTION_VERSION_NAME"
+  #         NEW_FUNCTION_VERSION=$(aws lambda publish-version --function-name "$FUNCTION_NAME" | jq -r ".Version")
 
-          echo "Production update from version $FUNCTION_VERSION to $NEW_FUNCTION_VERSION"
+  #         echo "Current Piblished Version: $FUNCTION_VERSION"
+
+  #         echo "New Piblished Version: $NEW_FUNCTION_VERSION"
+
+  #         aws lambda update-alias --function-name "$FUNCTION_NAME" --function-version "$NEW_FUNCTION_VERSION" --name "$FUNCTION_VERSION_NAME"
+
+  #         echo "Production update from version $FUNCTION_VERSION to $NEW_FUNCTION_VERSION"
