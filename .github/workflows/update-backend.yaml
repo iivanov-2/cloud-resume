@@ -40,6 +40,14 @@ jobs:
           cd backend/lambda/tests
           pytest --cov=backend/lambda/src --cov-report=term-missing --cov-report=xml --junitxml=junit/test-results.xml
 
+      - name: Upload pytest test results
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-results-3.14
+          path: junit/test-results-3.14.xml
+        # Use always() to always run this step to publish test results when there are test failures
+        if: ${{ always() }}
+
   # UpdateBackEnd:
   #   runs-on: ubuntu-latest
   #   permissions:
