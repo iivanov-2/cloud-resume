@@ -216,3 +216,48 @@ resource "aws_cloudwatch_metric_alarm" "lambda_errors" {
     aws_sns_topic.cloud_resume_alerts.arn
   ]
 }
+
+resource "aws_cloudwatch_metric_alarm" "api_gateway_5xx" {
+  alarm_name          = "cloud-resume-api-gateway-5xx"
+  alarm_description   = "Alert when API Gateway returns HTTP 5xx errors"
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  evaluation_periods  = 1
+  metric_name         = "5xx"
+  namespace           = "AWS/ApiGateway"
+  period              = 300
+  statistic           = "Sum"
+  threshold           = 1
+
+  dimensions = {
+    ApiId = var.aws_api_gateway_id
+    Stage = "$default"
+  }
+
+  treat_missing_data = "notBreaching"
+
+  alarm_actions = [
+    aws_sns_topic.cloud_resume_alerts.arn
+  ]
+}
+
+resource "aws_cloudwatch_metric_alarm" "lambda_throttles" {
+  alarm_name          = "cloud-resume-lambda-throttles"
+  alarm_description   = "Alert when Lambda execution is throttled"
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  evaluation_periods  = 1
+  metric_name         = "Throttles"
+  namespace           = "AWS/Lambda"
+  period              = 300
+  statistic           = "Sum"
+  threshold           = 1
+
+  dimensions = {
+    FunctionName = var.aws_lambda_function_name
+  }
+
+  treat_missing_data = "notBreaching"
+
+  alarm_actions = [
+    aws_sns_topic.cloud_resume_alerts.arn
+  ]
+}
