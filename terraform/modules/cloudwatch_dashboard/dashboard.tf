@@ -17,7 +17,7 @@ resource "aws_cloudwatch_dashboard" "main-dashboard" {
               "Region",
               "Global",
               "DistributionId",
-              "${var.aws_cloudfront_distribution_id}"
+              var.aws_cloudfront_distribution_id
             ],
             [
               ".",
@@ -65,7 +65,7 @@ resource "aws_cloudwatch_dashboard" "main-dashboard" {
               "Stage",
               "$default",
               "ApiId",
-              "${var.aws_api_gateway_id}"
+              var.aws_api_gateway_id
             ],
             [
               ".",
@@ -109,9 +109,9 @@ resource "aws_cloudwatch_dashboard" "main-dashboard" {
               "AWS/Lambda",
               "Throttles",
               "FunctionName",
-              "${var.aws_lambda_function_name}",
+              var.aws_lambda_function_name,
               "Resource",
-              "${var.aws_lambda_function_name}"
+              var.aws_lambda_function_name
             ],
             [
               ".",
@@ -155,7 +155,7 @@ resource "aws_cloudwatch_dashboard" "main-dashboard" {
               "AWS/DynamoDB",
               "ConsumedWriteCapacityUnits",
               "TableName",
-              "${var.aws_databse_name}"
+              var.aws_databse_name
             ],
             [
               ".",

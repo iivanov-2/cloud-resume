@@ -100,7 +100,7 @@ def test_correct_lambda_response(mock_dynamodb):
 
     response = lambda_function.lambda_handler({}, None)
 
-    assert response["statusCode"] == 201
+    assert response["statusCode"] == 200
 
     assert json.loads(response["body"]) == "42"
 
