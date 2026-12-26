@@ -1,11 +1,7 @@
 data "aws_caller_identity" "current" {}
 
-
-
-
 resource "aws_s3_bucket" "cloud-resume" {
-  bucket        = var.aws_cloud_resume_bucket_name
-  force_destroy = true
+  bucket = var.aws_cloud_resume_bucket_name
 
   tags = {
     Name = var.aws_cloud_resume_bucket_name
@@ -25,7 +21,7 @@ resource "aws_s3_bucket_policy" "bucket-policy" {
         Resource  = "${aws_s3_bucket.cloud-resume.arn}/*"
         Condition = {
           StringEquals = {
-            "AWS:SourceArn" = "${var.aws_cloudfront_distribution_arn}"
+            "AWS:SourceArn" = var.aws_cloudfront_distribution_arn
           }
         }
       },
@@ -38,10 +34,10 @@ resource "aws_s3_bucket_policy" "bucket-policy" {
         Condition = {
           StringEquals = {
             "s3:x-amz-acl"      = "bucket-owner-full-control"
-            "aws:SourceAccount" = "${data.aws_caller_identity.current.account_id}"
+            "aws:SourceAccount" = data.aws_caller_identity.current.account_id
           }
           ArnLike = {
-            "aws:SourceArn" = "${var.aws_cloudwatch_log_delivery_source_arn}"
+            "aws:SourceArn" = var.aws_cloudwatch_log_delivery_source_arn
           }
         }
       },
@@ -53,10 +49,10 @@ resource "aws_s3_bucket_policy" "bucket-policy" {
         Resource  = aws_s3_bucket.cloud-resume.arn
         Condition = {
           StringEquals = {
-            "aws:SourceAccount" = "${data.aws_caller_identity.current.account_id}"
+            "aws:SourceAccount" = data.aws_caller_identity.current.account_id
           }
           ArnLike = {
-            "aws:SourceArn" = "${var.aws_cloudwatch_log_delivery_source_arn}"
+            "aws:SourceArn" = var.aws_cloudwatch_log_delivery_source_arn
           }
         }
       }
