@@ -17,7 +17,7 @@ resource "aws_cloudwatch_dashboard" "main-dashboard" {
               "Region",
               "Global",
               "DistributionId",
-              "${var.aws_cloudfront_distribution_id}"
+              var.aws_cloudfront_distribution_id
             ],
             [
               ".",
@@ -65,7 +65,7 @@ resource "aws_cloudwatch_dashboard" "main-dashboard" {
               "Stage",
               "$default",
               "ApiId",
-              "${var.aws_api_gateway_id}"
+              var.aws_api_gateway_id
             ],
             [
               ".",
@@ -109,9 +109,9 @@ resource "aws_cloudwatch_dashboard" "main-dashboard" {
               "AWS/Lambda",
               "Throttles",
               "FunctionName",
-              "${var.aws_lambda_function_name}",
+              var.aws_lambda_function_name,
               "Resource",
-              "${var.aws_lambda_function_name}"
+              var.aws_lambda_function_name
             ],
             [
               ".",
@@ -155,7 +155,7 @@ resource "aws_cloudwatch_dashboard" "main-dashboard" {
               "AWS/DynamoDB",
               "ConsumedWriteCapacityUnits",
               "TableName",
-              "${var.aws_databse_name}"
+              var.aws_databse_name
             ],
             [
               ".",
@@ -183,4 +183,36 @@ resource "aws_cloudwatch_dashboard" "main-dashboard" {
 
     ]
   })
+}
+
+resource "aws_sns_topic" "cloud_resume_alerts" {
+  name = "cloud-resume-alerts"
+
+}
+
+resource "aws_sns_topic_subscription" "cloud_resume_email" {
+  topic_arn = aws_sns_topic.cloud_resume_alerts.arn
+  protocol  = "email"
+  endpoint  = var.notification_email
+}
+
+resource "aws_cloudwatch_metric_alarm" "lambda_errors" {
+  alarm_name          = "cloud-resume-lambda-errors"
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  evaluation_periods  = 1
+  metric_name         = "Errors"
+  namespace           = "AWS/Lambda"
+  period              = 300
+  statistic           = "Sum"
+  threshold           = 1
+
+  dimensions = {
+    FunctionName = var.aws_lambda_function_name
+  }
+
+  treat_missing_data = "notBreaching"
+
+  alarm_actions = [
+    aws_sns_topic.cloud_resume_alerts.arn
+  ]
 }

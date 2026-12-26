@@ -44,6 +44,7 @@ module "dashboard" {
   aws_cloudfront_distribution_id = module.cloudfront.aws_cloudfront_id
   aws_api_gateway_id             = module.api_gateway.aws_api_gateway_id
   aws_lambda_function_name       = module.lambda.aws_lambda_function_name
+  notification_email             = var.notification_email
 }
 
 

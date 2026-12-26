@@ -20,6 +20,8 @@ concurrency:
 jobs:
   Plan:
     runs-on: ubuntu-latest
+    env:
+      TF_VAR_notification_email: ${{ secrets.SNS_NOTIFICATION_EMAIL }}
     permissions:
       pull-requests: write
       id-token: write # This is required for requesting the JWT
@@ -100,6 +102,8 @@ jobs:
   Apply:
     needs: [Plan]
     runs-on: ubuntu-latest
+    env:
+      TF_VAR_notification_email: ${{ secrets.SNS_NOTIFICATION_EMAIL }}
     if: ${{ github.event_name != 'pull_request' }}
     permissions:
       id-token: write # This is required for requesting the JWT

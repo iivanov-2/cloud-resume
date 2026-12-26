@@ -36,3 +36,9 @@ variable "aws_lambda_function_name" {
   type        = string
   description = "AWS Lambda Function Name"
 }
+
+variable "notification_email" {
+  type        = string
+  description = "Subscription email address"
+  sensitive   = true
+}
