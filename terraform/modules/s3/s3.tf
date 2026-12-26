@@ -1,11 +1,7 @@
 data "aws_caller_identity" "current" {}
 
-
-
-
 resource "aws_s3_bucket" "cloud-resume" {
-  bucket        = var.aws_cloud_resume_bucket_name
-  force_destroy = true
+  bucket = var.aws_cloud_resume_bucket_name
 
   tags = {
     Name = var.aws_cloud_resume_bucket_name
